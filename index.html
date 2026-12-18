@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#111827">
+  <title>My Mini App</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <style>
+    :root { color-scheme: dark; --text:#f7f8fc; --muted:#aab4c7; }
+    * { box-sizing:border-box; }
+    body {
+      margin:0; min-height:100vh; padding:24px 18px 34px;
+      color:var(--text); font-family:Inter,system-ui,-apple-system,Segoe UI,sans-serif;
+      background:
+        radial-gradient(ellipse at 12% 8%,rgba(59,130,246,.35),transparent 42%),
+        radial-gradient(ellipse at 90% 35%,rgba(139,92,246,.28),transparent 42%),
+        radial-gradient(ellipse at 35% 100%,rgba(16,185,129,.16),transparent 45%),
+        #0c1220;
+    }
+    .wrap { max-width:520px; margin:0 auto; }
+    .top { display:flex; align-items:center; gap:13px; margin:10px 0 25px; }
+    .logo {
+      width:48px;height:48px;border-radius:16px;display:grid;place-items:center;
+      font-size:23px;background:rgba(255,255,255,.12);
+      border:1px solid rgba(255,255,255,.17);backdrop-filter:blur(20px);
+    }
+    h1 { font-size:23px; margin:0 0 4px; letter-spacing:-.5px; }
+    .sub { color:var(--muted); font-size:13px; }
+    .glass {
+      padding:20px; margin:14px 0; border-radius:23px;
+      background:rgba(255,255,255,.075);
+      border:1px solid rgba(255,255,255,.13);
+      box-shadow:inset 0 1px 0 rgba(255,255,255,.12),0 15px 40px rgba(0,0,0,.15);
+      backdrop-filter:blur(22px) saturate(160%);
+      -webkit-backdrop-filter:blur(22px) saturate(160%);
+    }
+    .profile { display:flex; align-items:center; gap:14px; }
+    .avatar {
+      width:58px;height:58px;border-radius:19px;display:grid;place-items:center;
+      overflow:hidden;background:linear-gradient(135deg,#3988f5,#8b5cf6);
+      font-size:23px;font-weight:700;flex:none;
+    }
+    .avatar img { width:100%;height:100%;object-fit:cover; }
+    .name { font-size:18px;font-weight:700;overflow-wrap:anywhere; }
+    .username { color:var(--muted);font-size:13px;margin-top:4px; }
+    .section-title { font-size:15px;font-weight:700;margin:0 0 12px; }
+    .item {
+      display:flex;justify-content:space-between;gap:15px;padding:12px 0;
+      border-bottom:1px solid rgba(255,255,255,.08);font-size:14px;
+    }
+    .item:last-child { border-bottom:0;padding-bottom:0; }
+    .key { color:var(--muted); }
+    .value { text-align:right;overflow-wrap:anywhere;max-width:60%; }
+    .pill {
+      display:inline-flex;align-items:center;gap:7px;padding:8px 11px;
+      border-radius:30px;background:rgba(34,197,94,.12);
+      color:#86efac;font-size:12px;margin-top:14px;
+    }
+    .dot { width:7px;height:7px;border-radius:50%;background:#4ade80; }
+    .note { color:var(--muted);font-size:12px;line-height:1.55;margin:16px 3px; }
+    button {
+      width:100%;border:0;border-radius:15px;padding:15px;margin-top:4px;
+      color:white;font-size:15px;font-weight:650;
+      background:linear-gradient(100deg,#287ee8,#6659df);
+    }
+  </style>
+</head>
+<body>
+  <main class="wrap">
+    <header class="top">
+      <div class="logo">✦</div>
+      <div><h1>My Mini App</h1><div class="sub">Твоё приложение внутри Telegram</div></div>
+    </header>
+
+    <section class="glass">
+      <div class="profile">
+        <div class="avatar" id="avatar">?</div>
+        <div>
+          <div class="name" id="name">Пользователь Telegram</div>
+          <div class="username" id="username">Загружаем профиль…</div>
+        </div>
+      </div>
+      <div class="pill"><span class="dot"></span><span id="status">Проверяем подключение</span></div>
+    </section>
+
+    <section class="glass">
+      <h2 class="section-title">Информация профиля</h2>
+      <div id="profileFields"></div>
+    </section>
+
+    <section class="glass">
+      <h2 class="section-title">Среда приложения</h2>
+      <div id="appFields"></div>
+    </section>
+
+    <p class="note">
+      Приложение отображает только данные профиля, которые Telegram передал Mini App.
+      Оно не получает пароль, код входа, auth_key или файлы сессии.
+    </p>
+    <button id="closeBtn">Закрыть приложение</button>
+  </main>
+
+<script>
+  const tg = window.Telegram?.WebApp;
+  const esc = value => String(value ?? "—").replace(/[&<>"']/g, c =>
+    ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const row = (label, value) =>
+    `<div class="item"><span class="key">${esc(label)}</span><span class="value">${esc(value)}</span></div>`;
+
+  const user = tg?.initDataUnsafe?.user;
+  if (tg) {
+    tg.ready();
+    tg.expand();
+    tg.setHeaderColor?.("#111827");
+    tg.setBackgroundColor?.("#0c1220");
+  }
+
+  if (user) {
+    const fullName = [user.first_name, user.last_name].filter(Boolean).join(" ");
+    document.getElementById("name").textContent = fullName || "Пользователь";
+    document.getElementById("username").textContent = user.username ? "@"+user.username : "Username не указан";
+    const avatar = document.getElementById("avatar");
+    if (user.photo_url) avatar.innerHTML = `<img src="${esc(user.photo_url)}" alt="">`;
+    else avatar.textContent = (user.first_name || "?").slice(0,1).toUpperCase();
+    document.getElementById("status").textContent = "Telegram передал данные профиля";
+    document.getElementById("profileFields").innerHTML = [
+      row("Telegram ID", user.id),
+      row("Имя", user.first_name),
+      row("Фамилия", user.last_name),
+      row("Username", user.username ? "@"+user.username : "Не указан"),
+      row("Язык", user.language_code)
+    ].join("");
+  } else {
+    document.getElementById("name").textContent = "Открой через Telegram";
+    document.getElementById("username").textContent = "Профиль недоступен вне Mini App";
+    document.getElementById("status").textContent = "Нет данных пользователя";
+    document.getElementById("profileFields").innerHTML = row("Статус","Открой приложение кнопкой в боте");
+  }
+
+  document.getElementById("appFields").innerHTML = [
+    row("Платформа", tg?.platform),
+    row("Версия Telegram", tg?.version),
+    row("Цветовая схема", tg?.colorScheme),
+    row("InitData", tg?.initData ? "Получены" : "Нет данных")
+  ].join("");
+
+  document.getElementById("closeBtn").addEventListener("click", () => {
+    if (tg) tg.close();
+    else alert("Открой Mini App внутри Telegram.");
+  });
+</script>
+</body>
+</html>
